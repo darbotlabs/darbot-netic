@@ -3,7 +3,7 @@
 
 # Set configuration variables
 $CONFIG_PATH = "d:\0GH_PROD\darbot-netic\config.yaml"
-$PORT = 8085  # Using a different port to avoid conflicts
+$PORT = 8081
 $NETWORK_NAME = "magentic-ui-network"
 $USE_EXISTING = $true  # Set to true to use existing containers
 

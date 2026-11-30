@@ -1,10 +1,11 @@
-FROM node:lts-slim
+FROM mcr.microsoft.com/playwright:v1.51.0-noble
 
 # Avoid prompts from apt
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Install dependencies
+# Install noVNC and X11 dependencies (Node, Playwright, and Chromium are supplied by the base image)
 RUN apt-get update && apt-get install -y \
+    curl \
     git \
     xvfb \
     x11vnc \
@@ -32,8 +33,7 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm install .
 
-# Install browsers with dependencies
-RUN npx playwright@1.51 install --with-deps chromium
+# Browser is already provisioned by the pinned Playwright base image.
 
 # Set up supervisord configuration
 COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf

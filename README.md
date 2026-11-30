@@ -44,6 +44,12 @@ pip install magentic-ui
 # export OPENAI_API_KEY=<YOUR API KEY>
 magentic ui --port 8081
 ```
+
+To run only the backend and local browser code without Docker containers:
+
+```bash
+magentic ui --port 8081 --run-without-docker
+```
 If your port is 8081, you can then access Magentic-UI at <http://localhost:8081>.
 
 
@@ -258,6 +264,13 @@ npm install --global yarn
 yarn install
 yarn build
 ```
+
+The build command is cross-platform and copies `frontend/public` into
+`src/magentic_ui/backend/web/ui`, where the FastAPI backend serves the compiled UI.
+
+The frontend build uses the `@typescript/native` npm alias for the TypeScript 7
+`tsc` executable. Gatsby tooling that still imports the classic compiler API
+resolves `typescript` to the `@typescript/typescript6` bridge.
 
 #### 5. Run Magentic-UI, as usual.
 

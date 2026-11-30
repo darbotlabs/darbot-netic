@@ -46,6 +46,11 @@ def ui(
     upgrade_database: bool = False,
     config: Optional[str] = None,
     rebuild_docker: Optional[bool] = False,
+    run_without_docker: bool = typer.Option(
+        False,
+        "--run-without-docker",
+        help="Run the FastAPI UI without Docker browser/python containers.",
+    ),
 ):
     """
     Run Magentic-UI.
@@ -65,38 +70,41 @@ def ui(
     typer.echo(typer.style("Starting Magentic-UI", fg=typer.colors.GREEN, bold=True))
 
     # Set things up for Docker
-    typer.echo("Checking if Docker is running...", nl=False)
-
-    if not check_docker_running():
-        typer.echo(typer.style("Failed\n", fg=typer.colors.RED, bold=True))
-        typer.echo("Docker is not running. Please start Docker and try again.")
-        raise typer.Exit(1)
+    if run_without_docker:
+        typer.echo(typer.style("Docker disabled; using local browser/process execution.\n",
+                               fg=typer.colors.YELLOW, bold=True))
     else:
-        typer.echo(typer.style("OK", fg=typer.colors.GREEN, bold=True))
+        typer.echo("Checking if Docker is running...", nl=False)
 
-    typer.echo("Checking Docker vnc browser image...", nl=False)
-    if not check_browser_image() or rebuild_docker:
-        typer.echo(typer.style("Update\n", fg=typer.colors.YELLOW, bold=True))
-        typer.echo("Building Docker vnc image (this WILL take a few minutes)")
-        build_browser_image()
-        typer.echo("\n")
-    else:
-        typer.echo(typer.style("OK", fg=typer.colors.GREEN, bold=True))
+        if not check_docker_running():
+            typer.echo(typer.style("Failed\n", fg=typer.colors.RED, bold=True))
+            typer.echo("Docker is not running. Start Docker or use --run-without-docker.")
+            raise typer.Exit(1)
+        else:
+            typer.echo(typer.style("OK", fg=typer.colors.GREEN, bold=True))
 
-    typer.echo("Checking Docker python image...", nl=False)
-    if not check_python_image() or rebuild_docker:
-        typer.echo(typer.style("Update\n", fg=typer.colors.YELLOW, bold=True))
-        typer.echo("Building Docker python image (this WILL take a few minutes)")
-        build_python_image()
-        typer.echo("\n")
-    else:
-        typer.echo(typer.style("OK", fg=typer.colors.GREEN, bold=True))
+        typer.echo("Checking Docker vnc browser image...", nl=False)
+        if not check_browser_image() or rebuild_docker:
+            typer.echo(typer.style("Update\n", fg=typer.colors.YELLOW, bold=True))
+            typer.echo("Building Docker vnc image (this WILL take a few minutes)")
+            build_browser_image()
+            typer.echo("\n")
+        else:
+            typer.echo(typer.style("OK", fg=typer.colors.GREEN, bold=True))
 
-    # check the images again and throw an error if they are not found
-    if not check_browser_image() or not check_python_image():
-        typer.echo(typer.style("Failed\n", fg=typer.colors.RED, bold=True))
-        typer.echo("Docker images not found. Please build the images and try again.")
-        raise typer.Exit(1)
+        typer.echo("Checking Docker python image...", nl=False)
+        if not check_python_image() or rebuild_docker:
+            typer.echo(typer.style("Update\n", fg=typer.colors.YELLOW, bold=True))
+            typer.echo("Building Docker python image (this WILL take a few minutes)")
+            build_python_image()
+            typer.echo("\n")
+        else:
+            typer.echo(typer.style("OK", fg=typer.colors.GREEN, bold=True))
+
+        if not check_browser_image() or not check_python_image():
+            typer.echo(typer.style("Failed\n", fg=typer.colors.RED, bold=True))
+            typer.echo("Docker images not found. Please build the images or use --run-without-docker.")
+            raise typer.Exit(1)
 
     typer.echo("Launching Web Application...")
 
@@ -106,6 +114,7 @@ def ui(
         "_PORT": port,
         "_API_DOCS": str(docs),
     }
+    env_vars["INSIDE_DOCKER"] = "0" if run_without_docker else "1"
 
     if appdir:
         env_vars["_APPDIR"] = appdir
@@ -114,7 +123,6 @@ def ui(
     if upgrade_database:
         env_vars["_UPGRADE_DATABASE"] = "1"
 
-    env_vars["INSIDE_DOCKER"] = "0"
     env_vars["EXTERNAL_WORKSPACE_ROOT"] = appdir
     env_vars["INTERNAL_WORKSPACE_ROOT"] = appdir
 
